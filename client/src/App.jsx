@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
+import { LOCAL_MODE } from './lib/runtime.js';
+import { clearGuestData, readGuestFlag } from './lib/guest.js';
 import AppShell from './components/AppShell.jsx';
 import { Spinner } from './components/ui.jsx';
 
@@ -44,6 +47,17 @@ function GuestOnly({ children }) {
 }
 
 export default function App() {
+  // Server build: a guest's data must not outlive the tab. pagehide fires on
+  // close/reload and keepalive lets the request finish during unload.
+  useEffect(() => {
+    if (LOCAL_MODE) return undefined;
+    const onHide = () => {
+      if (readGuestFlag()) clearGuestData({ keepalive: true });
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
+
   return (
     <Routes>
       <Route path="/" element={<Landing />} />

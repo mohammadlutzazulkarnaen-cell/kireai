@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from '../lib/api.js';
+import { api, loginAsGuest } from '../lib/api.js';
+import { LOCAL_MODE } from '../lib/runtime.js';
+import { clearGuestData, readGuestFlag } from '../lib/guest.js';
 
 const AuthContext = createContext(null);
 
@@ -48,8 +50,21 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const guestLogin = useCallback(async () => {
+    const user = await loginAsGuest();
+    setUser(user);
+    try {
+      const me = await api.get('/auth/me');
+      setSettings(me.settings);
+    } catch {
+      /* guest settings are defaults */
+    }
+    return user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
+      if (!LOCAL_MODE && readGuestFlag()) await clearGuestData();
       await api.post('/auth/logout');
     } finally {
       setUser(null);
@@ -58,8 +73,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, settings, setSettings, loading, login, register, logout, refresh, setUser }),
-    [user, settings, loading, login, register, logout, refresh],
+    () => ({ user, settings, setSettings, loading, login, register, guestLogin, logout, refresh, setUser }),
+    [user, settings, loading, login, register, guestLogin, logout, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

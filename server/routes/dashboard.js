@@ -43,9 +43,9 @@ router.get('/', (req, res) => {
   const buckets = db
     .prepare(
       `SELECT
-         SUM(CASE WHEN ai_score >= 68 THEN 1 ELSE 0 END) AS high,
-         SUM(CASE WHEN ai_score >= 40 AND ai_score < 68 THEN 1 ELSE 0 END) AS medium,
-         SUM(CASE WHEN ai_score < 40 THEN 1 ELSE 0 END) AS low
+         SUM(CASE WHEN ai_score >= 60 THEN 1 ELSE 0 END) AS high,
+         SUM(CASE WHEN ai_score >= 45 AND ai_score < 60 THEN 1 ELSE 0 END) AS medium,
+         SUM(CASE WHEN ai_score < 45 THEN 1 ELSE 0 END) AS low
        FROM analyses WHERE user_id = ? AND status = 'completed'`,
     )
     .get(userId);

@@ -91,7 +91,7 @@ export default function Dashboard() {
           value={stats.averageAiScore === null ? '—' : stats.averageAiScore}
           suffix={stats.averageAiScore === null ? '' : '%'}
           icon={Gauge}
-          tone={stats.averageAiScore >= 68 ? 'high' : stats.averageAiScore >= 40 ? 'medium' : 'low'}
+          tone={levelOf(stats.averageAiScore)}
           hint={stats.averageAiScore === null ? 'Menunggu analisis pertama' : `Dari ${stats.completed} analisis selesai`}
         />
         <StatCard label="Bagian terindikasi" value={stats.flaggedSections} icon={Layers} tone="high" hint="Total kalimat berindikasi tinggi/sedang" />

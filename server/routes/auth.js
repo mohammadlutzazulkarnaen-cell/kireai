@@ -50,6 +50,34 @@ router.post('/login', (req, res) => {
   return res.json({ user: publicUser(user) });
 });
 
+/**
+ * Guest sign-in. The account is real enough to own documents for the length of
+ * the visit, but it has no password and no email the user can return to: the
+ * guest notice promises the work leaves no history, so the row is disposable.
+ */
+router.post('/guest', (req, res) => {
+  const id = `tamu-${crypto.randomUUID()}`;
+  const info = db
+    .prepare('INSERT INTO users (name, email, password_hash, institution, role, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run('Tamu', `${id}@tamu.kirAI`, bcrypt.hashSync(crypto.randomUUID(), 10), '', 'Tamu', nowIso());
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(info.lastInsertRowid));
+  ensureSettings(user.id);
+  setSessionCookie(res, signSession(user));
+  return res.status(201).json({ user: { ...publicUser(user), guest: true } });
+});
+
+/** Wipe a guest's documents and analyses (called when the page is closed). */
+router.delete('/guest', requireAuth, (req, res) => {
+  const id = req.user.id;
+  db.prepare('DELETE FROM analyses WHERE user_id = ?').run(id);
+  db.prepare('DELETE FROM documents WHERE user_id = ?').run(id);
+  db.prepare('DELETE FROM settings WHERE user_id = ?').run(id);
+  db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
 router.post('/logout', (req, res) => {
   clearSessionCookie(res);
   res.json({ ok: true });

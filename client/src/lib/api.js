@@ -53,6 +53,20 @@ export const api = {
   del: (path) => request(path, { method: 'DELETE' }),
 };
 
+/**
+ * Guest sign-in. Pages build: the session lives in memory only, so nothing is
+ * written to the browser. Server build: an ephemeral account plus a flag that
+ * tells App to discard it when the tab closes.
+ */
+export async function loginAsGuest() {
+  const data = await api.post('/auth/guest');
+  if (!LOCAL) {
+    const guest = await import('./guest.js');
+    guest.writeGuestFlag(true);
+  }
+  return data.user;
+}
+
 export function uploadDocument(file, onProgress) {
   if (LOCAL) {
     return import('./local/backend.js').then((backend) => backend.uploadDocument(file, onProgress));

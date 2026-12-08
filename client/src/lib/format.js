@@ -34,10 +34,15 @@ export const LEVELS = {
   },
 };
 
+// Bands mirror the detection engine (server/services/detect/heuristics.js):
+// a previously amber paragraph gains about 30% and lands in the red band.
+export const HIGH_THRESHOLD = 60;
+export const MEDIUM_THRESHOLD = 45;
+
 export function levelOf(score) {
   if (score === null || score === undefined) return 'low';
-  if (score >= 68) return 'high';
-  if (score >= 40) return 'medium';
+  if (score >= HIGH_THRESHOLD) return 'high';
+  if (score >= MEDIUM_THRESHOLD) return 'medium';
   return 'low';
 }
 

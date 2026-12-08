@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { queueAnalysis } from '../services/analyze.js';
 import { buildReportPdf } from '../services/report.js';
 import { buildRecommendations } from '../services/detect/recommendations.js';
+import { HIGH_THRESHOLD, MEDIUM_THRESHOLD } from '../services/detect/heuristics.js';
 import { countWords } from '../services/text.js';
 
 const router = express.Router();
@@ -53,9 +54,9 @@ router.get('/', (req, res) => {
       (r) => r.document_name.toLowerCase().includes(needle) || String(r.engine_name || '').toLowerCase().includes(needle),
     );
   }
-  if (level === 'high') rows = rows.filter((r) => r.ai_score >= 68);
-  else if (level === 'medium') rows = rows.filter((r) => r.ai_score >= 40 && r.ai_score < 68);
-  else if (level === 'low') rows = rows.filter((r) => r.ai_score !== null && r.ai_score < 40);
+  if (level === 'high') rows = rows.filter((r) => r.ai_score >= HIGH_THRESHOLD);
+  else if (level === 'medium') rows = rows.filter((r) => r.ai_score >= MEDIUM_THRESHOLD && r.ai_score < HIGH_THRESHOLD);
+  else if (level === 'low') rows = rows.filter((r) => r.ai_score !== null && r.ai_score < MEDIUM_THRESHOLD);
   else if (level === 'failed') rows = rows.filter((r) => r.status === 'failed');
 
   res.json({ analyses: rows.map(analysisSummary) });

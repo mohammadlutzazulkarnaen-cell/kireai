@@ -1,5 +1,6 @@
 import { config } from '../../config.js';
 import { clamp } from '../text.js';
+import { levelFor } from './heuristics.js';
 
 /**
  * Optional integration point for an external detector API.
@@ -62,7 +63,7 @@ export async function detectRemote(text, localResult) {
         const ext = sentenceScores.get(flatIndex);
         flatIndex += 1;
         if (!ext) return s;
-        const level = ext.score >= 68 ? 'high' : ext.score >= 40 ? 'medium' : 'low';
+        const level = levelFor(ext.score);
         return {
           ...s,
           aiScore: Math.round(ext.score),
@@ -84,7 +85,7 @@ export async function detectRemote(text, localResult) {
         ...p,
         sentences,
         aiScore,
-        level: aiScore >= 68 ? 'high' : aiScore >= 40 ? 'medium' : 'low',
+        level: levelFor(aiScore),
       };
     });
 
@@ -109,7 +110,7 @@ export async function detectRemote(text, localResult) {
         },
         paragraphs,
         verdict: {
-          level: aiScore >= 68 ? 'high' : aiScore >= 40 ? 'medium' : 'low',
+          level: levelFor(aiScore),
           title: 'Hasil model eksternal',
           summary: `Model detektor eksternal memperkirakan ${aiScore}% teks berindikasi AI. Bagian berwarna menunjukkan kalimat yang paling berkontribusi pada estimasi ini.`,
         },

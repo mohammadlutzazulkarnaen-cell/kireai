@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { api, downloadReport } from '../lib/api.js';
 import {
+  HIGH_THRESHOLD, MEDIUM_THRESHOLD,
   formatBytes, formatDate, formatRelative, levelOf, statusLabel, statusTone,
 } from '../lib/format.js';
 import {
@@ -53,9 +54,9 @@ export default function HistoryPage() {
     return analyses.filter((item) => {
       if (query && !item.documentName.toLowerCase().includes(query.toLowerCase())) return false;
       if (level === 'failed') return item.status === 'failed';
-      if (level === 'high') return item.status === 'completed' && item.aiScore >= 68;
-      if (level === 'medium') return item.status === 'completed' && item.aiScore >= 40 && item.aiScore < 68;
-      if (level === 'low') return item.status === 'completed' && item.aiScore < 40;
+      if (level === 'high') return item.status === 'completed' && item.aiScore >= HIGH_THRESHOLD;
+      if (level === 'medium') return item.status === 'completed' && item.aiScore >= MEDIUM_THRESHOLD && item.aiScore < HIGH_THRESHOLD;
+      if (level === 'low') return item.status === 'completed' && item.aiScore < MEDIUM_THRESHOLD;
       return true;
     });
   }, [analyses, query, level]);

@@ -36,8 +36,20 @@ const ENGINE = {
     'Mesin heuristik lokal: menganalisis pola stilistik teks (frasa formulaik, keseragaman panjang kalimat, kekayaan kosakata, nominalisasi, penanda gaya personal). Deterministik dan berjalan tanpa mengirim dokumen ke pihak ketiga.',
 };
 
-const HIGH_THRESHOLD = 68;
-const MEDIUM_THRESHOLD = 40;
+// Sensitivity curve: the raw stylistic score is lifted so that borderline
+// paragraphs (previously amber) sit in the red band about 30% more often,
+// while plainly human text keeps a clear gap. Strictly monotonic, so the same
+// text always produces the same score.
+const SENSITIVITY_GAIN = 1.3;
+
+function applySensitivity(percent) {
+  return clamp(percent * SENSITIVITY_GAIN, 1, 99);
+}
+
+// Level bands, also used by the client (client/src/lib/format.js) and the
+// history filters, so every screen agrees on what is red, amber or green.
+const HIGH_THRESHOLD = 60;
+const MEDIUM_THRESHOLD = 45;
 
 function levelFor(score) {
   if (score >= HIGH_THRESHOLD) return 'high';
@@ -316,7 +328,7 @@ export function detectLocal(rawText) {
         human += 0.04;
       }
 
-      const score = scoreToPercent(ai, human);
+      const score = applySensitivity(scoreToPercent(ai, human));
       const level = levelFor(score);
       return {
         id: sentence.id,
@@ -338,6 +350,9 @@ export function detectLocal(rawText) {
       };
     });
 
+    // Paragraph score is the length-weighted mean of its sentence scores, which
+    // are already on the adjusted scale — no second lift, or the score would
+    // climb twice as far as any sentence the user sees.
     const charWeightTotal = sentences.reduce((a, s) => a + Math.max(1, s.text.length), 0);
     const pScore = sentences.reduce((a, s) => a + s.aiScore * Math.max(1, s.text.length), 0) / Math.max(1, charWeightTotal);
     return {
@@ -434,4 +449,4 @@ export function detectLocal(rawText) {
   };
 }
 
-export { HIGH_THRESHOLD, MEDIUM_THRESHOLD, levelFor, ENGINE };
+export { HIGH_THRESHOLD, MEDIUM_THRESHOLD, SENSITIVITY_GAIN, levelFor, ENGINE };

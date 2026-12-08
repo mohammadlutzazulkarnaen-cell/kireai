@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, FileUp, FolderOpen, History, Settings as SettingsIcon, UserRound,
-  LogOut, Menu, X, ShieldCheck, Plus, ChevronRight,
+  LogOut, Menu, X, ShieldCheck, Plus, ChevronRight, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { AVATAR_COLORS, initials } from '../lib/format.js';
@@ -136,6 +136,7 @@ export default function AppShell() {
   const { user } = useAuth();
   const location = useLocation();
   const close = () => setOpen(false);
+  const isGuest = String(user?.email || '').endsWith('@tamu.kirAI');
 
   return (
     <div className="min-h-screen bg-ink-50">
@@ -199,6 +200,18 @@ export default function AppShell() {
             </div>
           </div>
         </header>
+
+        {isGuest ? (
+          <div className="border-b border-[#F0DDB4] bg-[#FFF8E9]">
+            <div className="mx-auto flex max-w-[1180px] items-start gap-2.5 px-4 py-2.5 text-[12px] leading-relaxed text-[#7A5A12] sm:px-6 lg:px-8">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B07C10]" />
+              <p>
+                <span className="font-semibold">Mode tamu</span> — pekerjaan Anda tidak tersimpan di database dan
+                tidak ada jejak history. File serta hasil akan hilang saat website ditutup.
+              </p>
+            </div>
+          </div>
+        ) : null}
 
         <main key={location.pathname} className="mx-auto max-w-[1180px] animate-fade-up px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
           <Outlet />

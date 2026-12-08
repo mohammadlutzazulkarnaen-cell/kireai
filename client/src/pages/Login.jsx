@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, UserRound } from 'lucide-react';
 import AuthShell from '../components/AuthShell.jsx';
-import { Alert, Button, Field, Input } from '../components/ui.jsx';
+import { Alert, Button, Field, Input, Modal } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { GUEST_NOTICE } from '../lib/guest.js';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, guestLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/app/dashboard';
@@ -16,6 +17,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [touched, setTouched] = useState({});
+  const [guestOpen, setGuestOpen] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
 
   const validation = {
     email: !form.email ? 'Email wajib diisi.' : /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(form.email) ? '' : 'Format email tidak valid.',
@@ -37,6 +40,25 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  // The notice comes first: the guest session is only created once the user has
+  // read what leaving no history means for their work.
+  const confirmGuest = async () => {
+    setGuestLoading(true);
+    setError('');
+    try {
+      await guestLogin();
+      setGuestOpen(false);
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setGuestOpen(false);
+      setError(err.message);
+    } finally {
+      setGuestLoading(false);
+    }
+  };
+
+  const closeGuest = () => setGuestOpen(false);
 
   return (
     <AuthShell
@@ -94,10 +116,35 @@ export default function Login() {
           {loading ? 'Memeriksa…' : 'Masuk'}
         </Button>
 
+        <div className="flex items-center gap-3 pt-1">
+          <span className="h-px flex-1 bg-ink-200" />
+          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-400">atau</span>
+          <span className="h-px flex-1 bg-ink-200" />
+        </div>
+
+        <Button type="button" variant="outline" size="lg" className="w-full" icon={UserRound} onClick={() => setGuestOpen(true)}>
+          Masuk sebagai tamu
+        </Button>
+
         <p className="pt-1 text-center text-[11.5px] leading-relaxed text-ink-400">
           Dengan masuk, Anda memahami bahwa hasil analisis merupakan estimasi probabilitas, bukan bukti pasti.
         </p>
       </form>
+
+      <Modal
+        open={guestOpen}
+        onClose={closeGuest}
+        title="Mode tamu aktif"
+        description={GUEST_NOTICE}
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeGuest} disabled={guestLoading}>Kembali</Button>
+            <Button variant="accent" onClick={confirmGuest} loading={guestLoading}>
+              {guestLoading ? 'Menyiapkan sesi tamu…' : 'Mengerti, lanjutkan'}
+            </Button>
+          </>
+        }
+      />
     </AuthShell>
   );
 }

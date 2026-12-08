@@ -1,10 +1,11 @@
 import bcrypt from 'bcryptjs';
-import { detectLocal } from '@shared/detect/heuristics.js';
+import { detectLocal, HIGH_THRESHOLD, MEDIUM_THRESHOLD } from '@shared/detect/heuristics.js';
 import { DISCLAIMER } from '@shared/detect/lexicon.js';
 import { buildRecommendations } from '@shared/detect/recommendations.js';
 import { countWords } from '@shared/text.js';
 import { ApiError } from '../errors.js';
 import * as store from './db.js';
+import * as idb from './db.js';
 import { detectFormat, extractText, readFileBytes, validateSignature } from './extract.js';
 
 /**
@@ -35,6 +36,7 @@ function publicUser(row) {
     role: row.role || 'Mahasiswa',
     avatarColor: row.avatar_color || 'violet',
     createdAt: row.created_at,
+    guest: Boolean(row.guest),
   };
 }
 
@@ -97,7 +99,7 @@ function analysisSummary(row, doc) {
 const byCreatedDesc = (a, b) => String(b.created_at).localeCompare(String(a.created_at));
 
 async function ensureSettings(userId) {
-  const existing = await store.get('settings', userId);
+  const existing = await dbGet('settings', userId);
   if (existing) return existing;
   const row = {
     id: userId,
@@ -108,14 +110,115 @@ async function ensureSettings(userId) {
     compact_tables: 0,
     updated_at: nowIso(),
   };
-  await store.put('settings', row);
+  await dbPut('settings', row);
   return row;
 }
 
+/* ------------------------------------------------------------- guest mode */
+
+/**
+ * Guest sessions live only in memory: nothing is written to IndexedDB or
+ * localStorage, so closing the tab discards the account, the uploaded files
+ * and every result. That is exactly the promise the guest notice makes.
+ */
+let guestSession = null;
+
+/** Guest documents, analyses and settings live here and nothing else: closing
+ * the tab discards them, which is what the guest notice promises. */
+const guestDb = { documents: new Map(), analyses: new Map(), settings: new Map() };
+let guestSeq = 900001;
+
+const GUEST_DOMAIN = '@tamu.kirAI';
+
+async function dbAll(storeName) {
+  if (guestSession) return [...(guestDb[storeName]?.values() ?? [])];
+  return idb.all(storeName);
+}
+
+async function dbGet(storeName, id) {
+  if (guestSession) return guestDb[storeName]?.get(id);
+  return idb.get(storeName, id);
+}
+
+async function dbPut(storeName, value) {
+  if (guestSession) {
+    guestDb[storeName]?.set(value.id, value);
+    return value;
+  }
+  return idb.put(storeName, value);
+}
+
+async function dbRemove(storeName, id) {
+  if (guestSession) {
+    guestDb[storeName]?.delete(id);
+    return null;
+  }
+  return idb.remove(storeName, id);
+}
+
+/** Ids for guest rows are reserved high numbers so they cannot collide with the
+ * sequential ids of the persistent stores. */
+async function dbNextId(storeName) {
+  if (guestSession) return guestSeq++;
+  return idb.nextId(storeName);
+}
+
+function resetGuestDb() {
+  for (const map of Object.values(guestDb)) map.clear();
+  guestSeq = 900001;
+}
+
+async function enterGuest() {
+  const id = `tamu-${Math.random().toString(36).slice(2, 10)}`;
+  resetGuestDb();
+  guestSession = {
+    id,
+    name: 'Tamu',
+    email: `${id}${GUEST_DOMAIN}`,
+    password_hash: '',
+    institution: '',
+    role: 'Tamu',
+    avatar_color: 'amber',
+    created_at: nowIso(),
+    guest: true,
+  };
+  store.clearSession();
+  return { user: publicUser(guestSession) };
+}
+
+function endGuest() {
+  guestSession = null;
+  resetGuestDb();
+}
+
+/**
+ * Opportunistic cleanup: a guest user id is never written to the users store,
+ * so any document or analysis whose owner no longer exists is a leftover from
+ * an earlier guest visit and is removed here.
+ */
+async function purgeGuestLeftovers() {
+  if (guestSession) return;
+  try {
+    const [users, documents, analyses] = await Promise.all([
+      idb.all('users'),
+      idb.all('documents'),
+      idb.all('analyses'),
+    ]);
+    const owners = new Set(users.map((u) => u.id));
+    for (const doc of documents) if (!owners.has(doc.user_id)) await idb.remove('documents', doc.id);
+    for (const analysis of analyses) if (!owners.has(analysis.user_id)) await idb.remove('analyses', analysis.id);
+  } catch {
+    /* storage unavailable: there is nothing stored to clean */
+  }
+}
+
+purgeGuestLeftovers();
+
 async function requireUser() {
+  if (guestSession) return guestSession;
   const userId = store.readSession();
   if (!userId) throw new ApiError('Sesi berakhir. Silakan masuk kembali.', 401);
-  const user = await store.get('users', userId);
+  const user = await dbGet('users', userId);
   if (!user) {
     store.clearSession();
     throw new ApiError('Sesi berakhir. Silakan masuk kembali.', 401);
@@ -134,13 +237,13 @@ async function register(body) {
   if (!EMAIL_RE.test(email)) throw new ApiError('Format email tidak valid.', 400);
   if (password.length < 8) throw new ApiError('Kata sandi minimal 8 karakter.', 400);
 
-  const users = await store.all('users');
+  const users = await dbAll('users');
   if (users.some((u) => u.email === email)) {
     throw new ApiError('Email sudah terdaftar. Silakan masuk.', 409);
   }
 
   const user = {
-    id: await store.nextId('users'),
+    id: await dbNextId('users'),
     name,
     email,
     password_hash: bcrypt.hashSync(password, 10),
@@ -149,7 +252,7 @@ async function register(body) {
     avatar_color: 'violet',
     created_at: nowIso(),
   };
-  await store.put('users', user);
+  await dbPut('users', user);
   await ensureSettings(user.id);
   store.writeSession(user.id);
   return { user: publicUser(user) };
@@ -160,7 +263,7 @@ async function login(body) {
   const password = String(body?.password || '');
   if (!email || !password) throw new ApiError('Email dan kata sandi wajib diisi.', 400);
 
-  const users = await store.all('users');
+  const users = await dbAll('users');
   const user = users.find((u) => u.email === email);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     throw new ApiError('Email atau kata sandi salah.', 401);
@@ -186,18 +289,19 @@ async function updateProfile(user, body) {
     role: String(body?.role ?? user.role).trim(),
     avatar_color: String(body?.avatarColor ?? user.avatar_color).trim() || 'violet',
   };
-  await store.put('users', next);
+  await dbPut('users', next);
   return { user: publicUser(next) };
 }
 
 async function changePassword(user, body) {
+  if (user.guest) throw new ApiError('Akun tamu tidak memiliki kata sandi.', 400);
   const current = String(body?.currentPassword || '');
   const next = String(body?.newPassword || '');
   if (next.length < 8) throw new ApiError('Kata sandi baru minimal 8 karakter.', 400);
   if (!bcrypt.compareSync(current, user.password_hash)) {
     throw new ApiError('Kata sandi saat ini tidak cocok.', 400);
   }
-  await store.put('users', { ...user, password_hash: bcrypt.hashSync(next, 10) });
+  await dbPut('users', { ...user, password_hash: bcrypt.hashSync(next, 10) });
   return { ok: true };
 }
 
@@ -230,7 +334,7 @@ export async function uploadDocument(file, onProgress) {
   onProgress?.(88);
 
   const document = {
-    id: await store.nextId('documents'),
+    id: await dbNextId('documents'),
     user_id: user.id,
     name: file.name,
     format,
@@ -242,7 +346,7 @@ export async function uploadDocument(file, onProgress) {
     page_count: extracted.pageCount,
     created_at: nowIso(),
   };
-  await store.put('documents', document);
+  await dbPut('documents', document);
   onProgress?.(100);
 
   return {
@@ -253,7 +357,7 @@ export async function uploadDocument(file, onProgress) {
 }
 
 async function listDocuments(user) {
-  const [documents, analyses] = await Promise.all([store.all('documents'), store.all('analyses')]);
+  const [documents, analyses] = await Promise.all([dbAll('documents'), dbAll('analyses')]);
   const own = documents.filter((d) => d.user_id === user.id).sort(byCreatedDesc);
   const ownAnalyses = analyses.filter((a) => a.user_id === user.id);
 
@@ -273,10 +377,10 @@ async function listDocuments(user) {
 }
 
 async function getDocument(user, documentId) {
-  const doc = await store.get('documents', documentId);
+  const doc = await dbGet('documents', documentId);
   if (!doc || doc.user_id !== user.id) throw new ApiError('Dokumen tidak ditemukan.', 404);
 
-  const analyses = (await store.all('analyses'))
+  const analyses = (await dbAll('analyses'))
     .filter((a) => a.document_id === doc.id && a.user_id === user.id)
     .sort(byCreatedDesc);
 
@@ -298,22 +402,22 @@ async function getDocument(user, documentId) {
 }
 
 async function deleteDocument(user, documentId) {
-  const doc = await store.get('documents', documentId);
+  const doc = await dbGet('documents', documentId);
   if (!doc || doc.user_id !== user.id) throw new ApiError('Dokumen tidak ditemukan.', 404);
 
-  const analyses = (await store.all('analyses')).filter((a) => a.document_id === doc.id);
-  for (const analysis of analyses) await store.remove('analyses', analysis.id);
-  await store.remove('documents', doc.id);
+  const analyses = (await dbAll('analyses')).filter((a) => a.document_id === doc.id);
+  for (const analysis of analyses) await dbRemove('analyses', analysis.id);
+  await dbRemove('documents', doc.id);
   return { ok: true };
 }
 
 /* -------------------------------------------------------------- analyses */
 
 async function patchAnalysis(id, fields) {
-  const row = await store.get('analyses', id);
+  const row = await dbGet('analyses', id);
   if (!row) return null;
   const next = { ...row, ...fields };
-  await store.put('analyses', next);
+  await dbPut('analyses', next);
   return next;
 }
 
@@ -371,8 +475,8 @@ async function runAnalysis(id) {
       completed_at: nowIso(),
     });
 
-    const doc = await store.get('documents', start.document_id);
-    if (doc) await store.put('documents', { ...doc, word_count: result.stats.words });
+    const doc = await dbGet('documents', start.document_id);
+    if (doc) await dbPut('documents', { ...doc, word_count: result.stats.words });
   } catch (error) {
     await patchAnalysis(id, {
       status: 'failed',
@@ -389,7 +493,7 @@ async function createAnalysis(user, body) {
   const suppliedText = typeof body?.text === 'string' ? body.text : null;
   if (!Number.isInteger(documentId)) throw new ApiError('Dokumen tidak valid.', 400);
 
-  const doc = await store.get('documents', documentId);
+  const doc = await dbGet('documents', documentId);
   if (!doc || doc.user_id !== user.id) throw new ApiError('Dokumen tidak ditemukan.', 404);
 
   const text = suppliedText !== null ? suppliedText : doc.text;
@@ -398,7 +502,7 @@ async function createAnalysis(user, body) {
   }
 
   const row = {
-    id: await store.nextId('analyses'),
+    id: await dbNextId('analyses'),
     user_id: user.id,
     document_id: doc.id,
     status: 'queued',
@@ -426,7 +530,7 @@ async function createAnalysis(user, body) {
     created_at: nowIso(),
     completed_at: null,
   };
-  await store.put('analyses', row);
+  await dbPut('analyses', row);
 
   setTimeout(() => { runAnalysis(row.id); }, 40);
   return { id: row.id, documentId: doc.id, source: row.source };
@@ -435,7 +539,7 @@ async function createAnalysis(user, body) {
 async function listAnalyses(user, query) {
   const q = String(query.get('q') || '').trim().toLowerCase();
   const level = String(query.get('level') || 'all');
-  const [analyses, documents] = await Promise.all([store.all('analyses'), store.all('documents')]);
+  const [analyses, documents] = await Promise.all([dbAll('analyses'), dbAll('documents')]);
   const docsById = new Map(documents.map((d) => [d.id, d]));
 
   let rows = analyses.filter((a) => a.user_id === user.id).sort(byCreatedDesc);
@@ -448,24 +552,24 @@ async function listAnalyses(user, query) {
       );
     });
   }
-  if (level === 'high') rows = rows.filter((a) => a.ai_score >= 68);
-  else if (level === 'medium') rows = rows.filter((a) => a.ai_score >= 40 && a.ai_score < 68);
-  else if (level === 'low') rows = rows.filter((a) => a.ai_score !== null && a.ai_score < 40);
+  if (level === 'high') rows = rows.filter((a) => a.ai_score >= HIGH_THRESHOLD);
+  else if (level === 'medium') rows = rows.filter((a) => a.ai_score >= MEDIUM_THRESHOLD && a.ai_score < HIGH_THRESHOLD);
+  else if (level === 'low') rows = rows.filter((a) => a.ai_score !== null && a.ai_score < MEDIUM_THRESHOLD);
   else if (level === 'failed') rows = rows.filter((a) => a.status === 'failed');
 
   return { analyses: rows.map((a) => analysisSummary(a, docsById.get(a.document_id))) };
 }
 
 async function getAnalysisStatus(user, id) {
-  const row = await store.get('analyses', id);
+  const row = await dbGet('analyses', id);
   if (!row || row.user_id !== user.id) throw new ApiError('Analisis tidak ditemukan.', 404);
   return { id: row.id, status: row.status, stage: row.stage, progress: row.progress, error: row.error };
 }
 
 async function getAnalysis(user, id) {
-  const row = await store.get('analyses', id);
+  const row = await dbGet('analyses', id);
   if (!row || row.user_id !== user.id) throw new ApiError('Analisis tidak ditemukan.', 404);
-  const doc = await store.get('documents', row.document_id);
+  const doc = await dbGet('documents', row.document_id);
 
   let result = row.result;
   if (result && !result.recommendations) result = { ...result, recommendations: buildRecommendations(result) };
@@ -490,31 +594,31 @@ async function getAnalysis(user, id) {
 }
 
 async function saveDraft(user, id, body) {
-  const row = await store.get('analyses', id);
+  const row = await dbGet('analyses', id);
   if (!row || row.user_id !== user.id) throw new ApiError('Analisis tidak ditemukan.', 404);
   const text = String(body?.text ?? '');
   if (countWords(text) < 5) throw new ApiError('Draf revisi terlalu pendek.', 422);
   const updatedAt = nowIso();
-  await store.put('analyses', { ...row, draft_text: text, draft_updated_at: updatedAt });
+  await dbPut('analyses', { ...row, draft_text: text, draft_updated_at: updatedAt });
   return { ok: true, wordCount: countWords(text), updatedAt };
 }
 
 async function deleteAnalysis(user, id) {
-  const row = await store.get('analyses', id);
+  const row = await dbGet('analyses', id);
   if (!row || row.user_id !== user.id) throw new ApiError('Analisis tidak ditemukan.', 404);
-  await store.remove('analyses', id);
+  await dbRemove('analyses', id);
   return { ok: true };
 }
 
 /** Payload for the PDF report builder. */
 export async function getReportData(id) {
   const user = await requireUser();
-  const row = await store.get('analyses', Number(id));
+  const row = await dbGet('analyses', Number(id));
   if (!row || row.user_id !== user.id) throw new ApiError('Analisis tidak ditemukan.', 404);
   if (row.status !== 'completed' || !row.result) {
     throw new ApiError('Laporan hanya tersedia untuk analisis yang sudah selesai.', 409);
   }
-  const doc = await store.get('documents', row.document_id);
+  const doc = await dbGet('documents', row.document_id);
   return {
     analysis: row,
     document: {
@@ -530,7 +634,7 @@ export async function getReportData(id) {
 /* ------------------------------------------------------------- dashboard */
 
 async function dashboard(user) {
-  const [documents, analyses] = await Promise.all([store.all('documents'), store.all('analyses')]);
+  const [documents, analyses] = await Promise.all([dbAll('documents'), dbAll('analyses')]);
   const docs = documents.filter((d) => d.user_id === user.id);
   const own = analyses.filter((a) => a.user_id === user.id).sort(byCreatedDesc);
   const completed = own.filter((a) => a.status === 'completed');
@@ -561,9 +665,9 @@ async function dashboard(user) {
       flaggedSections: completed.reduce((total, a) => total + (a.flagged_count || 0), 0),
       analyzedWords: completed.reduce((total, a) => total + (a.word_count || 0), 0),
       buckets: {
-        high: completed.filter((a) => a.ai_score >= 68).length,
-        medium: completed.filter((a) => a.ai_score >= 40 && a.ai_score < 68).length,
-        low: completed.filter((a) => a.ai_score < 40).length,
+        high: completed.filter((a) => a.ai_score >= HIGH_THRESHOLD).length,
+        medium: completed.filter((a) => a.ai_score >= MEDIUM_THRESHOLD && a.ai_score < HIGH_THRESHOLD).length,
+        low: completed.filter((a) => a.ai_score < MEDIUM_THRESHOLD).length,
       },
     },
     recent: own.slice(0, 6).map((a) => analysisSummary(a, docsById.get(a.document_id))),
@@ -589,15 +693,15 @@ async function updateSettings(user, body) {
     compact_tables: body?.compactTables === undefined ? current.compact_tables : body.compactTables ? 1 : 0,
     updated_at: nowIso(),
   };
-  await store.put('settings', next);
+  await dbPut('settings', next);
   return { settings: serializeSettings(next) };
 }
 
 async function deleteAllDocuments(user) {
-  const [documents, analyses] = await Promise.all([store.all('documents'), store.all('analyses')]);
+  const [documents, analyses] = await Promise.all([dbAll('documents'), dbAll('analyses')]);
   const own = documents.filter((d) => d.user_id === user.id);
-  for (const doc of own) await store.remove('documents', doc.id);
-  for (const analysis of analyses.filter((a) => a.user_id === user.id)) await store.remove('analyses', analysis.id);
+  for (const doc of own) await dbRemove('documents', doc.id);
+  for (const analysis of analyses.filter((a) => a.user_id === user.id)) await dbRemove('analyses', analysis.id);
   return { ok: true, deleted: own.length };
 }
 
@@ -614,8 +718,10 @@ route('POST', '/auth/login', (_user, _params, body) => login(body));
 route('POST', '/auth/register', (_user, _params, body) => register(body));
 route('POST', '/auth/logout', () => {
   store.clearSession();
+  endGuest();
   return { ok: true };
 });
+route('POST', '/auth/guest', () => enterGuest());
 route('PATCH', '/auth/profile', (user, _params, body) => updateProfile(user, body));
 route('POST', '/auth/password', (user, _params, body) => changePassword(user, body));
 
@@ -661,7 +767,9 @@ export async function request(method, path, body) {
   const found = match(method, segments);
   if (!found) throw new ApiError('Permintaan tidak dikenal.', 404);
 
-  const isPublic = ['/auth/login', '/auth/register', '/auth/logout'].includes(`/${segments.join('/')}`);
+  const isPublic = ['/auth/login', '/auth/register', '/auth/logout', '/auth/guest'].includes(
+    `/${segments.join('/')}`,
+  );
   const user = isPublic ? null : await requireUser();
   return found.handler(user, found.params, body, query);
 }
