@@ -13,9 +13,9 @@ const VARIANTS = {
   accent:
     'bg-accent-600 text-white hover:bg-accent-700 active:bg-accent-800 shadow-sm shadow-accent-600/20 disabled:bg-accent-300',
   outline:
-    'border border-ink-200 bg-white text-ink-800 hover:border-ink-300 hover:bg-ink-50 disabled:text-ink-400',
-  ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
-  subtle: 'bg-ink-100 text-ink-800 hover:bg-ink-200',
+    'border border-white/70 bg-white/60 text-ink-800 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-white hover:bg-white/80 disabled:text-ink-400',
+  ghost: 'text-ink-600 hover:bg-white/70 hover:text-ink-900',
+  subtle: 'bg-ink-100/80 text-ink-800 backdrop-blur-md hover:bg-ink-200/80',
   danger: 'bg-[#E0483D] text-white hover:bg-[#C43B31] shadow-sm disabled:bg-[#F0B5AF]',
 };
 
@@ -217,8 +217,8 @@ export function PageHeader({ title, subtitle, actions, eyebrow }) {
 
 export function StatCard({ label, value, suffix, icon: Icon, hint, tone = 'neutral' }) {
   const tones = {
-    neutral: 'bg-ink-100 text-ink-600',
-    accent: 'bg-accent-50 text-accent-600',
+    neutral: 'bg-white/70 text-ink-600 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]',
+    accent: 'bg-white/70 text-accent-600 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]',
     high: 'bg-[#FDECEA] text-[#C43B31]',
     low: 'bg-[#E9F7EF] text-[#2F9E64]',
   };
@@ -243,7 +243,7 @@ export function StatCard({ label, value, suffix, icon: Icon, hint, tone = 'neutr
 
 export function EmptyState({ icon: Icon, title, description, action, className }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink-200 bg-white/60 px-6 py-14 text-center', className)}>
+    <div className={cn('flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/80 bg-white/45 px-6 py-14 text-center backdrop-blur-xl', className)}>
       {Icon ? (
         <span className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-ink-100 text-ink-500">
           <Icon className="h-6 w-6" />
@@ -282,13 +282,13 @@ export function Modal({ open, onClose, title, description, children, footer, dan
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-ink-950/45 backdrop-blur-[2px]" onClick={onClose} />
-      <div className="relative w-full max-w-md animate-fade-up rounded-2xl border border-ink-200 bg-white p-6 shadow-lift">
+      <div className="glass-strong relative w-full max-w-md animate-fade-up rounded-2xl p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className={cn('text-lg font-semibold', danger ? 'text-[#B4302A]' : 'text-ink-900')}>{title}</h3>
             {description ? <p className="mt-1.5 text-sm leading-relaxed text-ink-500">{description}</p> : null}
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700">
+          <button type="button" onClick={onClose} className="rounded-lg p-1 text-ink-400 hover:bg-white/70 hover:text-ink-700">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -319,10 +319,10 @@ export function ToastProvider({ children }) {
       <div className="pointer-events-none fixed bottom-5 right-5 z-[70] flex w-[min(360px,calc(100vw-2.5rem))] flex-col gap-2">
         {toasts.map((toast) => {
           const tone = {
-            success: 'border-[#C3E7D3] bg-white text-[#1F7A4C]',
-            error: 'border-[#F5C6C1] bg-white text-[#B4302A]',
-            info: 'border-ink-200 bg-white text-ink-700',
-          }[toast.tone] || 'border-ink-200 bg-white text-ink-700';
+            success: 'border-[#C3E7D3] bg-white/80 text-[#1F7A4C] backdrop-blur-xl',
+            error: 'border-[#F5C6C1] bg-white/80 text-[#B4302A] backdrop-blur-xl',
+            info: 'border-white/70 bg-white/80 text-ink-700 backdrop-blur-xl',
+          }[toast.tone] || 'border-white/70 bg-white/80 text-ink-700 backdrop-blur-xl';
           return (
             <div
               key={toast.id}

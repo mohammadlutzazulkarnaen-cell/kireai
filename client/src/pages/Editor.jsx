@@ -247,7 +247,7 @@ export default function Editor() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-[11.5px] text-ink-500">
+      <div className="glass mb-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-2.5 text-[11.5px] text-ink-500">
         <span className="flex items-center gap-1.5">
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : dirty ? <PenLine className="h-3.5 w-3.5 text-accent-600" /> : <Check className="h-3.5 w-3.5 text-[#2F9E64]" />}
           {saving ? 'Menyimpan…' : dirty ? 'Ada perubahan yang belum disimpan' : 'Semua perubahan tersimpan'}
@@ -293,7 +293,7 @@ export default function Editor() {
                   onClick={() => setShowHighlights((value) => !value)}
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors',
-                    showHighlights ? 'border-ink-200 bg-white text-ink-600 hover:bg-ink-50' : 'border-accent-200 bg-accent-50 text-accent-700',
+                    showHighlights ? 'border-white/70 bg-white/60 text-ink-600 backdrop-blur-md hover:bg-white/80' : 'border-accent-200 bg-accent-50 text-accent-700',
                   )}
                 >
                   {showHighlights ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -327,7 +327,7 @@ export default function Editor() {
                             changed && 'bg-accent-50/70 underline decoration-accent-400 decoration-dotted underline-offset-4',
                             isSelected && 'is-active',
                           )}
-                          style={isSelected ? { color: '#4A35C6' } : undefined}
+                          style={isSelected ? { color: '#2B3350' } : undefined}
                           title={sentence.analysis ? `${sentence.analysis.aiScore}% indikasi AI` : 'Belum dianalisis'}
                         >
                           {sentence.text}

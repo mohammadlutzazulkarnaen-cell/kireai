@@ -90,7 +90,7 @@ export function DistributionBar({ distribution, className }) {
   );
 }
 
-export function Sparkline({ data = [], color = '#6D5EF8', width = 120, height = 36 }) {
+export function Sparkline({ data = [], color = '#464E5A', width = 120, height = 36 }) {
   if (data.length < 2) return <div className="h-9" />;
   const max = Math.max(...data, 1);
   const min = Math.min(...data, 0);

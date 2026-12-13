@@ -24,7 +24,7 @@ const NAVY = '#101527';
 const NAVY_SOFT = '#2B3350';
 const MUTED = '#5F6885';
 const BORDER = '#DDE1EC';
-const ACCENT = '#6D5EF8';
+const ACCENT = '#2B3350';
 const RISK = { high: '#E0483D', medium: '#E5A117', low: '#2F9E64' };
 const LEVEL_LABEL = { high: 'TINGGI', medium: 'SEDANG', low: 'RENDAH' };
 
@@ -80,7 +80,7 @@ export function buildReportPdf({ analysis, document: doc, user, result }) {
   pdf.setFillColor(NAVY).rect(0, 0, pageWidth, 104, 'F');
   pdf.setFillColor(ACCENT).rect(0, 104, pageWidth, 3, 'F');
   pdf.setTextColor('#FFFFFF').setFont('helvetica', 'bold').setFontSize(22).text('kirAI', MARGIN, 44);
-  pdf.setTextColor('#B3A5FF').setFont('helvetica', 'normal').setFontSize(8.5)
+  pdf.setTextColor('#8B94A3').setFont('helvetica', 'normal').setFontSize(8.5)
     .text('AI CONTENT DETECTOR & DOCUMENT ANALYZER', MARGIN, 60);
   pdf.setTextColor('#C3C9DA').setFontSize(8);
   pdf.text(`Dibuat: ${sanitize(formatDate(new Date().toISOString()))}`, pageWidth - MARGIN - 220, 34, { align: 'left' });

@@ -152,7 +152,7 @@ export default function Result() {
                 className={cn(
                   'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors',
                   showHighlights
-                    ? 'border-ink-200 bg-white text-ink-600 hover:bg-ink-50'
+                    ? 'border-white/70 bg-white/60 text-ink-600 backdrop-blur-md hover:bg-white/80'
                     : 'border-accent-200 bg-accent-50 text-accent-700',
                 )}
               >
@@ -210,7 +210,7 @@ export default function Result() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 border-t border-ink-100 bg-white px-5 py-3 text-[11px] leading-relaxed text-ink-400">
+            <div className="flex items-center gap-2 border-t border-white/60 bg-white/45 px-5 py-3 text-[11px] leading-relaxed text-ink-400 backdrop-blur-md">
               <Info className="h-3.5 w-3.5 shrink-0" />
               Warna menunjukkan estimasi indikasi AI per kalimat, bukan penilaian atas kualitas atau kejujuran tulisan.
             </div>

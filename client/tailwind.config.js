@@ -22,17 +22,18 @@ export default {
           900: '#101527',
           950: '#0A0E1A',
         },
+        // Graphite greys replace the old violet accent.
         accent: {
-          50: '#F2F0FF',
-          100: '#E7E3FF',
-          200: '#D1C9FF',
-          300: '#B3A5FF',
-          400: '#9179FF',
-          500: '#6D5EF8',
-          600: '#5A45E8',
-          700: '#4A35C6',
-          800: '#3E2DA1',
-          900: '#352A80',
+          50: '#F4F5F7',
+          100: '#E8EAEE',
+          200: '#D5D9E0',
+          300: '#B4BBC7',
+          400: '#8B94A3',
+          500: '#666F7E',
+          600: '#464E5A',
+          700: '#353B45',
+          800: '#242932',
+          900: '#171A20',
         },
         risk: {
           high: '#E0483D',
@@ -44,8 +45,8 @@ export default {
         sans: ['Inter', 'Segoe UI', 'system-ui', '-apple-system', 'sans-serif'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16, 21, 39, 0.04), 0 8px 24px -12px rgba(16, 21, 39, 0.12)',
-        lift: '0 12px 32px -16px rgba(16, 21, 39, 0.28)',
+        card: 'inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(16, 21, 39, 0.04), 0 8px 24px -12px rgba(16, 21, 39, 0.14)',
+        lift: 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 44px -20px rgba(16, 21, 39, 0.34)',
         ring: '0 0 0 1px rgba(16, 21, 39, 0.06)',
       },
       keyframes: {
@@ -54,9 +55,9 @@ export default {
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         'pulse-ring': {
-          '0%': { boxShadow: '0 0 0 0 rgba(109, 94, 248, 0.35)' },
-          '70%': { boxShadow: '0 0 0 12px rgba(109, 94, 248, 0)' },
-          '100%': { boxShadow: '0 0 0 0 rgba(109, 94, 248, 0)' },
+          '0%': { boxShadow: '0 0 0 0 rgba(70, 78, 90, 0.35)' },
+          '70%': { boxShadow: '0 0 0 12px rgba(70, 78, 90, 0)' },
+          '100%': { boxShadow: '0 0 0 0 rgba(70, 78, 90, 0)' },
         },
       },
       animation: {

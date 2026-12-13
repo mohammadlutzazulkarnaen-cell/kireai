@@ -8,7 +8,7 @@ import { Alert, Button, Card, Field, Input, PageHeader, Select, Spinner, StatCar
 
 const ROLES = ['Mahasiswa', 'Dosen', 'Peneliti', 'Editor', 'Umum'];
 const COLORS = [
-  { key: 'violet', label: 'Violet', swatch: 'bg-accent-500' },
+  { key: 'violet', label: 'Grafit', swatch: 'bg-accent-500' },
   { key: 'navy', label: 'Navy', swatch: 'bg-ink-800' },
   { key: 'emerald', label: 'Emerald', swatch: 'bg-[#2F9E64]' },
   { key: 'amber', label: 'Amber', swatch: 'bg-[#E5A117]' },

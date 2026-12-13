@@ -40,7 +40,7 @@ function SamplePreview() {
   return (
     <div className="relative">
       <div className="absolute -inset-4 rounded-[28px] bg-gradient-to-br from-accent-200/50 via-white to-accent-100/40 blur-2xl" />
-      <div className="relative overflow-hidden rounded-2xl border border-ink-200 bg-white shadow-lift">
+      <div className="glass-strong relative overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FDECEA] text-[#C43B31]">
@@ -102,7 +102,7 @@ function SamplePreview() {
           ))}
         </div>
       </div>
-      <div className="absolute -bottom-5 -left-3 hidden rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 shadow-card sm:block">
+      <div className="glass absolute -bottom-5 -left-3 hidden rounded-xl px-3.5 py-2.5 sm:block">
         <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-400">Sinyal terdeteksi</p>
         <p className="mt-0.5 text-[11.5px] font-medium text-ink-800">Frasa formulaik · kalimat seragam</p>
       </div>
@@ -112,8 +112,8 @@ function SamplePreview() {
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-40 border-b border-ink-200/60 bg-white/85 backdrop-blur-md">
+    <div className="min-h-screen">
+      <header className="glass-bar sticky top-0 z-40 border-b border-white/60">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Link to="/" aria-label="kirAI beranda">
             <BrandMark credit />
@@ -142,7 +142,7 @@ export default function Landing() {
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 lg:grid-cols-[1.02fr_1fr] lg:pb-28 lg:pt-20">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white/80 px-3 py-1.5 text-[11.5px] font-medium text-ink-600 shadow-sm">
+            <span className="glass-chip inline-flex items-center gap-2 px-3 py-1.5 text-[11.5px] font-medium text-ink-600">
               <Sparkles className="h-3.5 w-3.5 text-accent-600" />
               Deteksi konten AI untuk karya akademik
             </span>
@@ -179,7 +179,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="border-y border-ink-100 bg-ink-50/60">
+      <section className="border-y border-white/60 bg-white/35 backdrop-blur-xl">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 sm:grid-cols-3">
           {[
             { icon: Lock, title: 'Privat secara desain', text: 'Dokumen hanya milik akun Anda.' },
@@ -187,7 +187,7 @@ export default function Landing() {
             { icon: Layers, title: 'Per kalimat, bukan global', text: 'Lihat konteks, bukan satu angka.' },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex items-start gap-3">
-              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-accent-600 ring-1 ring-ink-200">
+              <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/70 bg-white/70 text-accent-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md">
                 <Icon className="h-[18px] w-[18px]" />
               </span>
               <div>
@@ -214,9 +214,9 @@ export default function Landing() {
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <div
               key={title}
-              className="group rounded-2xl border border-ink-200/80 bg-white p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-200 hover:shadow-lift"
+              className="glass group rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:bg-white/70 hover:shadow-lift"
             >
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-ink-50 text-ink-700 ring-1 ring-ink-200/70 transition-colors group-hover:bg-accent-50 group-hover:text-accent-600 group-hover:ring-accent-200">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-white/70 bg-white/70 text-ink-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md transition-colors group-hover:text-accent-600">
                 <Icon className="h-5 w-5" />
               </span>
               <h3 className="mt-4 text-[15px] font-semibold text-ink-900">{title}</h3>
@@ -226,7 +226,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section id="cara-kerja" className="border-y border-ink-100 bg-ink-900 py-20 text-white">
+      <section id="cara-kerja" className="border-y border-white/10 bg-ink-900/95 py-20 text-white backdrop-blur-xl">
         <div className="mx-auto max-w-6xl px-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-xl">
@@ -253,7 +253,7 @@ export default function Landing() {
       </section>
 
       <section id="privasi" className="mx-auto max-w-6xl px-5 py-16">
-        <div className="grid gap-8 rounded-2xl border border-[#F0DDB4] bg-[#FFF8E9] p-6 sm:p-8 lg:grid-cols-[auto_1fr]">
+        <div className="grid gap-8 rounded-2xl border border-[#F0DDB4] bg-[#FFF8E9]/85 p-6 backdrop-blur-xl sm:p-8 lg:grid-cols-[auto_1fr]">
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-white text-[#B07C10] ring-1 ring-[#F0DDB4]">
             <AlertTriangle className="h-5 w-5" />
           </span>
@@ -270,7 +270,7 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-600 to-accent-800 px-6 py-12 text-center sm:px-12">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent-700 via-accent-800 to-ink-950 px-6 py-12 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_30px_70px_-40px_rgba(16,21,39,0.7)] sm:px-12">
           <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <h2 className="relative text-[28px] font-semibold tracking-tight text-white sm:text-[34px]">
             Periksa dokumen Anda sekarang.
@@ -286,7 +286,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-ink-200 bg-white">
+      <footer className="border-t border-white/60 bg-white/40 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
             <BrandMark />

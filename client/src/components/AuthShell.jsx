@@ -10,7 +10,7 @@ const POINTS = [
 
 export default function AuthShell({ children, title, subtitle, footer }) {
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="flex min-h-screen">
       <div className="relative hidden w-[46%] flex-col justify-between overflow-hidden bg-ink-900 p-10 text-white lg:flex xl:p-14">
         <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-accent-600/30 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-accent-500/20 blur-3xl" />
@@ -19,7 +19,7 @@ export default function AuthShell({ children, title, subtitle, footer }) {
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
             <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" aria-hidden="true">
               <path d="M7 4v16M7 13l7-7M7 13l7 7" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="18" cy="6.5" r="1.8" fill="#B3A5FF" />
+              <circle cx="18" cy="6.5" r="1.8" fill="#8B94A3" />
             </svg>
           </span>
           <span className="flex flex-col">

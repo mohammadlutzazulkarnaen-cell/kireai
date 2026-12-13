@@ -78,7 +78,7 @@ export default function HighlightedDocument({
 
       {hover ? (
         <div
-          className="pointer-events-none fixed z-50 w-[296px] animate-fade-up rounded-xl border border-ink-200 bg-white p-3 shadow-lift"
+          className="glass-strong pointer-events-none fixed z-50 w-[296px] animate-fade-up rounded-xl p-3"
           style={{ left: hover.x, top: hover.y }}
         >
           <div className="flex items-center justify-between gap-2">
